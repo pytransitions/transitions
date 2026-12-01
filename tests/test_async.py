@@ -782,15 +782,25 @@ class TestHierarchicalAsync(TestAsync):
         states = ['A', 'B', {'name': 'P',
                              'parallel': [
                                  {'name': '1', 'children': ['a'], 'initial': 'a'},
-                                 {'name': '2', 'children': ['b', 'c'], 'initial': 'b'},
+                                 {'name': '2', 'children': ['b', 'c'], 'initial': 'b',
+                                  'transitions': [['advance', 'b', 'c']]},
                                  {'name': '3', 'children': ['x', 'y', 'z'], 'initial': 'y'}]}]
         machine = self.machine_cls(states=states, initial='A')
         asyncio.run(machine.to_P())
         self.assertEqual(['P{0}1{0}a'.format(machine.state_cls.separator),
                           'P{0}2{0}b'.format(machine.state_cls.separator),
                           'P{0}3{0}y'.format(machine.state_cls.separator)], machine.state)
+        self.assertTrue(asyncio.run(machine.may_advance()))
+        self.assertTrue(asyncio.run(machine.advance()))
         asyncio.run(machine.to_B())
         self.assertTrue(machine.is_B())
+
+    def test_may_rejected_parent_once(self):
+        prepare = MagicMock()
+        machine = self.machine_cls(states=[{'name': 'P', 'parallel': ['left', 'right']}, 'done'], initial='P')
+        machine.add_transition('finish', 'P', 'done', prepare=prepare, conditions=lambda: prepare.call_count > 1)
+        self.assertFalse(asyncio.run(machine.may_finish()))
+        prepare.assert_called_once_with()
 
     def test_final_state_nested(self):
         final_mock_B = MagicMock()
