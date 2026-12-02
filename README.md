@@ -564,9 +564,9 @@ This behavior is generally desirable, since it helps alert you to problems in yo
 >>> # ...or even just for a single state. Here, exceptions will only be suppressed when the current state is A.
 >>> states = [State('A', ignore_invalid_triggers=True), 'B', 'C']
 >>> m = Machine(lump, states)
->>> # ...this can be inverted as well if just one state should raise an exception
->>> # since the machine's global value is not applied to a previously initialized state.
->>> states = ['A', 'B', State('C')] # the default value for 'ignore_invalid_triggers' is False
+>>> # ...this can be inverted as well if just one state should raise an exception.
+>>> # A state inherits the machine's setting unless it sets its own value.
+>>> states = ['A', 'B', State('C', ignore_invalid_triggers=False)]
 >>> m = Machine(lump, states, ignore_invalid_triggers=True)
 ```
 
