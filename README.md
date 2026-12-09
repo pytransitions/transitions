@@ -1253,7 +1253,7 @@ print(model.__dict__.keys())  # all convenience functions have been assigned
 assert model.is_A()  # Unresolved attribute reference 'is_A' for class 'Model'
 
 
-# Predefined assigment: We are just interested in calling our 'go' event and will trigger the other events by name
+# Predefined assignment: We are just interested in calling our 'go' event and will trigger the other events by name
 class PredefinedModel:
     # state (or another parameter if you set 'model_attribute') will be assigned anyway 
     # because we need to keep track of the model's state
