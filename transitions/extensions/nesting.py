@@ -728,6 +728,9 @@ class HierarchicalMachine(Machine):
             for src, transitions in evt.transitions.items():
                 evt.transitions[src] = [trans for trans in transitions
                                         if (src_path and trans.source != cur_src) or (cur_dst and trans.dest != cur_dst)]
+            # add_transition binds the trigger to models only when creating an event.
+            if not any(evt.transitions.values()):
+                del self.scoped.events[trigger]
         for state_name in self.scoped.states:
             with self(state_name):
                 if state_name in [cur_src, cur_dst]:
