@@ -1008,6 +1008,20 @@ class TestSeparatorsBase(TestCase):
         m.remove_transition("jo")
         assert not m.get_transitions("jo")
 
+    def test_readd_trigger_after_last_transition_is_removed(self):
+        m = self.machine_cls(states=['A', 'B', 'C'], initial='A', auto_transitions=False)
+        m.add_transition('go', 'A', 'B')
+        m.add_transition('go', 'B', 'C')
+        m.remove_transition('go', 'B', 'C')
+        self.assertTrue(m.go())
+        self.assertEqual(m.state, 'B')
+
+        m.remove_transition('go')
+        self.assertFalse(hasattr(m, 'go'))
+        m.add_transition('go', 'B', 'A')
+        self.assertTrue(m.go())
+        self.assertEqual(m.state, 'A')
+
     def test_add_nested_instances(self):
         if self.separator != '_':
             idle_state = NestedState(name='idle')
