@@ -989,6 +989,39 @@ class TestSeparatorsBase(TestCase):
 
         m.run_fast()
 
+    def test_remove_auto_transition_preserves_replacement(self):
+        model, custom = DummyModel(), DummyModel()
+        machine = self.machine_cls(model=[model, custom], states=['A', 'B'], initial='A')
+        replacement = custom.to_A
+        custom.to_B = replacement
+
+        machine.remove_transition('to_B')
+
+        self.assertEqual(machine.get_transitions('to_B'), [])
+        self.assertFalse(hasattr(model, 'to_B'))
+        self.assertIs(custom.to_B, replacement)
+
+    def test_remove_nested_auto_transition_preserves_sibling(self):
+        machine = self.machine_cls(states=['A', {'name': 'B', 'children': ['1', '2']}], initial='A')
+        machine.remove_transition('to_B%s1' % self.separator)
+        if self.separator == '_':
+            self.assertFalse(hasattr(machine, 'to_B_1'))
+            machine.to_B_2()
+        else:
+            self.assertFalse(hasattr(machine.to_B, 's1'))
+            machine.to_B.s2()
+        self.assertEqual(machine.state, 'B%s2' % self.separator)
+
+    def test_remove_parent_auto_transition_preserves_child(self):
+        machine = self.machine_cls(states=['A', {'name': 'B', 'children': ['child']}], initial='A')
+        machine.remove_transition('to_B')
+        self.assertEqual(machine.get_transitions('to_B'), [])
+        if self.separator == '_':
+            machine.to_B_child()
+        else:
+            machine.to_B.child()
+        self.assertEqual(machine.state, 'B%schild' % self.separator)
+
     def test_remove_nested_transition(self):
         separator = self.state_cls.separator
         state = {

@@ -1108,6 +1108,31 @@ class TestTransitions(TestCase):
                     for t in m.get_transitions(dest=m.states['D'])]),
             [('A', 'D'), ('A', 'D'), ('B', 'D'), ('C', 'D')])
 
+    def test_remove_transition_preserves_model_attributes(self):
+        class Model(object):
+            def go(self):
+                return 'original'
+
+        original = Model()
+        custom = DummyModel()
+        custom.go = partial(str, 'custom')
+        plain = DummyModel()
+        machine = self.machine_cls(model=[original, custom, plain], states=['A', 'B'],
+                                   initial='A', auto_transitions=False)
+        machine.add_transition('go', 'A', 'B')
+        machine.remove_transition('go')
+        self.assertEqual(original.go(), 'original')
+        self.assertEqual(custom.go(), 'custom')
+        self.assertFalse(hasattr(plain, 'go'))
+        self.assertEqual(machine.get_transitions('go'), [])
+
+    def test_remove_unbound_transition(self):
+        machine = self.machine_cls(states=['A', 'B'], initial='A', auto_transitions=False,
+                                   model_override=True)
+        machine.add_transition('go', 'A', 'B')
+        machine.remove_transition('go')
+        self.assertEqual(machine.get_transitions('go'), [])
+
     def test_remove_transition(self):
         self.stuff.machine.add_transition('go', ['A', 'B', 'C'], 'D')
         self.stuff.machine.add_transition('walk', 'A', 'B')
