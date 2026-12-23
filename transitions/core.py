@@ -1079,7 +1079,8 @@ class Machine(object):
         prepare = _prep_ordered_arg(len_transitions, prepare)
         # reorder list so that the initial state is actually the first one
         try:
-            idx = states.index(self._initial)
+            state_names = [state.name if hasattr(state, 'name') else state for state in states]
+            idx = state_names.index(self._initial)
             states = states[idx:] + states[:idx]
             first_in_loop = states[0 if loop_includes_initial else 1]
         except ValueError:

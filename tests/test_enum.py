@@ -58,6 +58,14 @@ class TestEnumsAsStates(TestCase):
         assert m.is_YELLOW() is False
         assert m.is_GREEN() is True
 
+    def test_ordered_enum_states_start_at_initial(self):
+        m = self.machine_cls(states=self.States, initial=self.States.YELLOW)
+        m.add_ordered_transitions(states=list(self.States), loop_includes_initial=False)
+
+        for expected in [self.States.GREEN, self.States.RED, self.States.GREEN]:
+            m.next_state()
+            self.assertEqual(m.state, expected)
+
     def test_if_enum_has_string_behavior(self):
         class States(str, enum.Enum):
             __metaclass__ = enum.EnumMeta
