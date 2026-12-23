@@ -1114,7 +1114,7 @@ class TestTransitions(TestCase):
                 return 'original'
 
         original = Model()
-        custom = Model()
+        custom = DummyModel()
         custom.go = partial(str, 'custom')
         plain = DummyModel()
         machine = self.machine_cls(model=[original, custom, plain], states=['A', 'B'],

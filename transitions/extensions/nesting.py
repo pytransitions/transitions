@@ -68,6 +68,10 @@ def resolve_order(state_tree):
     return reversed(res)
 
 
+def _wrapper_child_name(name):
+    return 's' + name if name[0].isdigit() else name
+
+
 class FunctionWrapper(object):
     """A wrapper to enable transitions' convenience function to_<state> for nested states.
         This allows to call model.to_A.s1.C() in case a custom separator has been chosen."""
@@ -89,9 +93,7 @@ class FunctionWrapper(object):
         if not path:
             self._func = func
         else:
-            name = path[0]
-            if name[0].isdigit():
-                name = 's' + name
+            name = _wrapper_child_name(path[0])
             if hasattr(self, name):
                 getattr(self, name).add(func, path[1:])
             else:
@@ -757,7 +759,7 @@ class HierarchicalMachine(Machine):
         # remove trigger from models if no transition is left for trigger
         if not self.get_transitions(trigger):
             for model in self.models:
-                self._remove_trigger_from_model(model, trigger, partial(self.trigger_event, model, trigger))
+                self._remove_trigger_from_model(trigger, model)
 
     def _can_trigger(self, model, trigger, *args, **kwargs):
         state_tree = self.build_state_tree(getattr(model, self.model_attribute), self.state_cls.separator)
@@ -1051,6 +1053,29 @@ class HierarchicalMachine(Machine):
                 self._checked_assignment(model, 'to_' + path[0], FunctionWrapper(trig_func))
         else:
             self._checked_assignment(model, trigger, trig_func)
+
+    def _remove_trigger_from_model(self, trigger, model):
+        owner, name = model, trigger
+        if trigger.startswith('to_') and self.state_cls.separator != '_':
+            # Follow the same wrapper path as _add_trigger_to_model, e.g. to_B.s1.
+            path = trigger[3:].split(self.state_cls.separator)
+            name = 'to_' + path[0]
+            for segment in path[1:]:
+                owner = getattr(owner, name, None)
+                if not isinstance(owner, FunctionWrapper):
+                    return
+                name = _wrapper_child_name(segment)
+            wrapper = getattr(owner, name, None)
+            if not isinstance(wrapper, FunctionWrapper):
+                return
+            # Other triggers may still need this wrapper as their namespace.
+            if any(isinstance(child, FunctionWrapper) for child in vars(wrapper).values()):
+                return
+            bound = wrapper._func
+        else:
+            bound = getattr(model, trigger, None)
+        if self._is_bound_trigger(bound, partial(self.trigger_event, model, trigger)):
+            delattr(owner, name)
 
     def build_state_tree(self, model_states, separator, tree=None):
         """Converts a list of current states into a hierarchical state tree.

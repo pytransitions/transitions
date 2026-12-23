@@ -929,11 +929,10 @@ class Machine(object):
         self._add_may_transition_func_for_trigger(trigger, model)
 
     @staticmethod
-    def _remove_trigger_from_model(model, trigger, expected):
+    def _is_bound_trigger(bound, expected):
         # Binding may have been skipped or the model may have replaced the trigger.
-        bound = getattr(model, trigger, None)
-        if isinstance(bound, partial) and bound.func == expected.func and bound.args == expected.args:
-            delattr(model, trigger)
+        return (isinstance(bound, partial) and bound.func == expected.func
+                and bound.args == expected.args and bound.keywords == expected.keywords)
 
     def _get_trigger(self, model, trigger_name, *args, **kwargs):
         """Convenience function added to the model to trigger events by name.
@@ -1163,7 +1162,9 @@ class Machine(object):
         # if no transition is left remove the trigger from the machine and all models
         else:
             for model in self.models:
-                self._remove_trigger_from_model(model, trigger, partial(self.events[trigger].trigger, model))
+                expected = partial(self.events[trigger].trigger, model)
+                if self._is_bound_trigger(getattr(model, trigger, None), expected):
+                    delattr(model, trigger)
             del self.events[trigger]
 
     def dispatch(self, trigger, *args, **kwargs):
