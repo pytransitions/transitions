@@ -345,6 +345,39 @@ class TestAsync(TestTransitions):
             m.remove_model(m2)
         asyncio.run(run())
 
+    def test_model_queue_remove_preserves_callback_error(self):
+        model = DummyModel()
+        machine = self.machine_cls(model=model, states=['A', 'B'], initial='A', queued='model')
+
+        def remove_and_fail():
+            machine.remove_model(model)
+            raise ValueError("callback failed")
+
+        machine.add_transition('go', 'A', 'B', after=remove_and_fail)
+        with self.assertRaisesRegex(ValueError, "callback failed"):
+            asyncio.run(model.go())
+
+    def test_model_queue_remove_and_readd(self):
+        model = DummyModel()
+        machine = self.machine_cls(model=model, states=['A', 'B', 'C'], initial='A', queued='model')
+
+        async def replace_model():
+            await model.to_C()  # queued on the original registration
+            machine.remove_model(model)
+            if hasattr(model, 'get_graph'):
+                del model.get_graph  # graph machines bind this again in add_model
+            machine.add_model(model)
+
+        machine.add_transition('go', 'A', 'B', after=replace_model)
+
+        async def run():
+            self.assertTrue(await model.go())
+            self.assertTrue(model.is_A())
+            self.assertTrue(await model.to_B())
+            self.assertTrue(model.is_B())
+
+        asyncio.run(run())
+
     def test_async_timeout(self):
         timeout_called = MagicMock()
 
