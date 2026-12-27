@@ -448,7 +448,7 @@ class AsyncMachine(Machine):
         models = listify(model)
         if self.has_queue == 'model':
             for mod in models:
-                del self._transition_queue_dict[id(mod)]
+                self._transition_queue_dict.pop(id(mod)).clear()
                 self.models.remove(mod)
         else:
             for mod in models:
@@ -496,22 +496,23 @@ class AsyncMachine(Machine):
                 return await trigger()
             raise MachineError("Attempt to process events synchronously while transition queue is not empty!")
 
-        self._transition_queue_dict[id(model)].append(trigger)
+        # A callback can remove and re-add the model while the trigger is running.
+        # Only the queue that accepted this trigger belongs to this processing loop.
+        queue = self._transition_queue_dict[id(model)]
+        queue.append(trigger)
         # another entry in the queue implies a running transition; skip immediate execution
-        if len(self._transition_queue_dict[id(model)]) > 1:
+        if len(queue) > 1:
             return True
 
-        while self._transition_queue_dict[id(model)]:
+        while queue:
             try:
-                await self._transition_queue_dict[id(model)][0]()
+                await queue[0]()
             except BaseException:
                 # if a transition raises an exception, clear queue and delegate exception handling
-                self._transition_queue_dict[id(model)].clear()
+                queue.clear()
                 raise
-            try:
-                self._transition_queue_dict[id(model)].popleft()
-            except KeyError:
-                return True
+            if queue:  # remove_model may have cleared it
+                queue.popleft()
         return True
 
 
