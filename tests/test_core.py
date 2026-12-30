@@ -844,6 +844,14 @@ class TestTransitions(TestCase):
         self.assertEqual(s1.state, 'B')
         self.assertEqual(s2.state, 'C')
 
+    def test_dispatch_when_models_remove_themselves(self):
+        s1, s2 = DummyModel(), DummyModel()
+        m = Machine(model=[s1, s2], states=['A', 'B'], initial='A', send_event=True,
+                    after_state_change=lambda event: event.machine.remove_model(event.model))
+        self.assertTrue(m.dispatch('to_B'))
+        self.assertEqual((s1.state, s2.state), ('B', 'B'))
+        self.assertEqual(m.models, [])
+
     def test_dispatch_with_error(self):
         s1, s2 = Stuff(), Stuff()
         states = ['A', 'B', 'C']
